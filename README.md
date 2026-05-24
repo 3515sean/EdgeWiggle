@@ -1,24 +1,36 @@
 # Attention Edge Overlay
 
 A small Windows desktop overlay that places gentle, animated visual cues near
-the screen edges. It is meant to pull attention into the periphery for a moment,
-not to diagnose, treat, or cure any eye condition.
+the screen edges.
 
 ## Features
 
 - Transparent, always-on-top, click-through overlay windows.
 - One overlay per monitor.
-- Three built-in scenes:
+- Built-in fallback drawings:
   - `cat_walk_top`: a small cat walks along the top edge.
-  - `bubble_drift`: bubbles drift from lower-left to upper-right.
+  - `bubble_drift`: bubbles drift along a configurable edge path.
   - `seal_roll_bottom`: a seal rolls along the bottom edge.
-- Multiple object types can be shown at the same time.
-- Direction control for forward or reversed motion paths.
-- System tray menu for pause/resume, scene selection, intensity, opacity, and
+  - `fish_swim`: a fish swims along the bottom edge.
+  - `star_twinkle`: a star twinkles along the top edge.
+  - `heart_float`: a heart floats across the screen.
+- Object instances can be duplicated, renamed, enabled, disabled, and deleted.
+- Add PNG materials from the control panel. Files are copied into `assets/`.
+- Drag Bezier path handles in the live preview to customize curved movement.
+- Motion presets include float, shake, roll, sway, twinkle, and none, with
+  sliders for size, opacity, speed, wobble, and rotation.
+- System tray menu for pause/resume, object toggles, intensity, opacity, and
   quit.
 - Startup control panel with a live preview.
 - Local JSON settings in `config.json`.
 - Fallback QPainter drawings, so missing `assets/` never blocks startup.
+
+## Download
+
+Download the latest Windows portable zip from the GitHub Releases page, unzip
+it, and run `AttentionEdgeOverlay.exe`.
+
+The portable build stores local settings next to the app as `config.json`.
 
 ## Install
 
@@ -37,35 +49,3 @@ python main.py
 The app opens a control panel on launch and also stays in the system tray.
 Left-click the tray icon to reopen the control panel. Right-click it for quick
 settings.
-
-## Config
-
-`config.json` is created next to `main.py` after settings change:
-
-```json
-{
-  "enabled": true,
-  "scene": "cat_walk_top",
-  "scenes": ["cat_walk_top"],
-  "direction": "forward",
-  "intensity": "medium",
-  "opacity": "medium",
-  "monitor_mode": "all"
-}
-```
-
-If the config is corrupt, the app backs it up as
-`config.corrupt.YYYYMMDD_HHMMSS.json` and starts with safe defaults.
-
-## Test
-
-```powershell
-python -m unittest
-python -m compileall main.py attention_overlay tests
-```
-
-## Notes
-
-This is intentionally not a medical product. If eye dryness, pain, vision
-changes, or persistent discomfort are present, use this only as a comfort tool
-and seek professional medical advice.
