@@ -22,6 +22,10 @@ class ConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "config.json"
             self.assertEqual(load_config(path), AppConfig())
+            self.assertEqual(
+                [obj.kind for obj in load_config(path).objects],
+                ["cat", "bubble", "seal", "fish", "star", "heart"],
+            )
 
     def test_invalid_values_are_normalized(self) -> None:
         config = normalize_config(

@@ -87,7 +87,7 @@ SCENE_DEFAULTS = {
 @dataclass(frozen=True)
 class AppConfig:
     enabled: bool = True
-    objects: tuple[OverlayObject, ...] = field(default_factory=lambda: (default_object_for_scene("cat_walk_top"),))
+    objects: tuple[OverlayObject, ...] = field(default_factory=lambda: tuple(default_object_for_scene(scene) for scene in SCENES))
     monitor_mode: str = "all"
     intensity: str = "medium"
     opacity: str = "medium"
