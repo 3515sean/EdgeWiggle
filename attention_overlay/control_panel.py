@@ -287,7 +287,7 @@ class ControlPanelWindow(QWidget):
         self._allow_close = False
         self._cards: dict[str, ObjectCard] = {}
 
-        self.setWindowTitle("Attention Edge Overlay")
+        self.setWindowTitle("EdgeWiggle")
         self.resize(1040, 680)
         self.setMinimumSize(860, 560)
 
@@ -303,7 +303,7 @@ class ControlPanelWindow(QWidget):
         controls_layout.setContentsMargins(0, 0, 0, 0)
         controls_layout.setSpacing(12)
 
-        title = QLabel("Attention Edge Overlay")
+        title = QLabel("EdgeWiggle")
         title.setObjectName("title")
         controls_layout.addWidget(title)
 

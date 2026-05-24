@@ -1,4 +1,4 @@
-# Attention Edge Overlay
+# EdgeWiggle
 
 A small Windows desktop overlay that places gentle, animated visual cues near
 the screen edges.
@@ -28,7 +28,7 @@ the screen edges.
 ## Download
 
 Download the latest Windows portable zip from the GitHub Releases page, unzip
-it, and run `AttentionEdgeOverlay.exe`.
+it, and run `EdgeWiggle.exe`.
 
 The portable build stores local settings next to the app as `config.json`.
 

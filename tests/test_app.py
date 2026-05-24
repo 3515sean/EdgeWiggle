@@ -15,7 +15,7 @@ class AppTests(unittest.TestCase):
 
     def test_app_root_uses_executable_directory_when_frozen(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            exe_path = Path(tmp) / "AttentionEdgeOverlay.exe"
+            exe_path = Path(tmp) / "EdgeWiggle.exe"
             with patch.object(sys, "frozen", True, create=True), patch.object(sys, "executable", str(exe_path)):
                 self.assertEqual(app_root(), Path(tmp).resolve())
 

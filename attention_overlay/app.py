@@ -14,7 +14,7 @@ from .options import LEVEL_OPTIONS, MONITOR_OPTIONS
 from .overlay import OverlayWindow
 
 
-APP_NAME = "Attention Edge Overlay"
+APP_NAME = "EdgeWiggle"
 
 
 def app_root() -> Path:
