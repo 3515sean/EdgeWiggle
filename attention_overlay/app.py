@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 import sys
 
@@ -7,14 +8,22 @@ from PySide6.QtCore import QCoreApplication
 from PySide6.QtGui import QAction, QIcon, QPainter, QPixmap, QColor
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
-from .config import DIRECTIONS, LEVELS, SCENES, load_config, normalize_config, save_config
+from .config import LEVELS, clone_object, load_config, normalize_config, save_config
 from .control_panel import ControlPanelWindow
-from .options import DIRECTION_OPTIONS, LEVEL_OPTIONS, MONITOR_OPTIONS, SCENE_OPTIONS
+from .options import LEVEL_OPTIONS, MONITOR_OPTIONS
 from .overlay import OverlayWindow
 
 
 APP_NAME = "Attention Edge Overlay"
-CONFIG_PATH = Path(__file__).resolve().parent.parent / "config.json"
+
+
+def app_root() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent.parent
+
+
+CONFIG_PATH = app_root() / "config.json"
 
 
 class OverlayApp:
@@ -23,7 +32,7 @@ class OverlayApp:
         self.config_path = config_path
         self.config = load_config(config_path)
         self.overlays: list[OverlayWindow] = []
-        self.control_panel = ControlPanelWindow(self.config, self.set_config)
+        self.control_panel = ControlPanelWindow(self.config, self.set_config, config_path.parent / "assets")
         self.tray = QSystemTrayIcon(self._make_icon(), qt_app)
         self.tray.setToolTip(APP_NAME)
         self.tray.activated.connect(self._on_tray_activated)
@@ -80,23 +89,18 @@ class OverlayApp:
         enabled_action.triggered.connect(lambda checked: self.set_config(enabled=checked))
         menu.addAction(enabled_action)
 
-        scenes_menu = menu.addMenu("Objects")
-        scene_labels = {value: title for value, title, _subtitle in SCENE_OPTIONS}
-        for scene in SCENES:
-            action = QAction(scene_labels[scene], scenes_menu)
+        objects_menu = menu.addMenu("Objects")
+        for obj in self.config.objects:
+            object_menu = objects_menu.addMenu(obj.name)
+            action = QAction("Enabled", object_menu)
             action.setCheckable(True)
-            action.setChecked(scene in self.config.scenes)
-            action.triggered.connect(lambda checked=False, scene=scene: self._set_scene_enabled(scene, checked))
-            scenes_menu.addAction(action)
+            action.setChecked(obj.enabled)
+            action.triggered.connect(lambda checked=False, object_id=obj.id: self._set_object_enabled(object_id, checked))
+            object_menu.addAction(action)
 
-        direction_menu = menu.addMenu("Direction")
-        direction_labels = {value: label for value, label in DIRECTION_OPTIONS}
-        for direction in DIRECTIONS:
-            action = QAction(direction_labels[direction], direction_menu)
-            action.setCheckable(True)
-            action.setChecked(self.config.direction == direction)
-            action.triggered.connect(lambda _checked=False, direction=direction: self.set_config(direction=direction))
-            direction_menu.addAction(action)
+            duplicate_action = QAction("Duplicate", object_menu)
+            duplicate_action.triggered.connect(lambda _checked=False, object_id=obj.id: self._duplicate_object(object_id))
+            object_menu.addAction(duplicate_action)
 
         intensity_menu = menu.addMenu("Intensity")
         level_labels = {value: label for value, label in LEVEL_OPTIONS}
@@ -134,16 +138,17 @@ class OverlayApp:
         if reason == QSystemTrayIcon.ActivationReason.Trigger:
             self.control_panel.show_and_raise()
 
-    def _set_scene_enabled(self, scene: str, enabled: bool) -> None:
-        scenes = list(self.config.scenes)
-        if enabled and scene not in scenes:
-            scenes.append(scene)
-        elif not enabled and scene in scenes:
-            if len(scenes) == 1:
-                self._rebuild_menu()
-                return
-            scenes.remove(scene)
-        self.set_config(scene=scenes[0], scenes=tuple(scenes))
+    def _set_object_enabled(self, object_id: str, enabled: bool) -> None:
+        objects = tuple(obj if obj.id != object_id else replace(obj, enabled=enabled) for obj in self.config.objects)
+        self.set_config(objects=objects)
+
+    def _duplicate_object(self, object_id: str) -> None:
+        objects = list(self.config.objects)
+        for index, obj in enumerate(objects):
+            if obj.id == object_id:
+                objects.insert(index + 1, clone_object(obj))
+                break
+        self.set_config(objects=tuple(objects))
 
     def set_config(self, **changes: object) -> None:
         self.config = normalize_config({**self.config.to_dict(), **changes})
