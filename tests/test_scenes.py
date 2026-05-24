@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from attention_overlay.scenes import opacity_value, scene_drawables
+from attention_overlay.scenes import multi_scene_drawables, opacity_value, scene_drawables
 
 
 class SceneTests(unittest.TestCase):
@@ -21,6 +21,22 @@ class SceneTests(unittest.TestCase):
         high = scene_drawables("bubble_drift", 0.5, 1920, 1080, "high", "medium")
         self.assertLess(len(low), len(high))
 
+    def test_multi_scene_drawables_combine_objects(self) -> None:
+        drawables = multi_scene_drawables(
+            ("cat_walk_top", "seal_roll_bottom"),
+            1.25,
+            1920,
+            1080,
+            "medium",
+            "medium",
+        )
+        self.assertEqual({drawable.kind for drawable in drawables}, {"cat", "seal"})
+
+    def test_reverse_direction_changes_path(self) -> None:
+        forward = scene_drawables("seal_roll_bottom", 1.25, 1920, 1080, "medium", "medium", "forward")
+        reverse = scene_drawables("seal_roll_bottom", 1.25, 1920, 1080, "medium", "medium", "reverse")
+        self.assertNotEqual(forward[0].x, reverse[0].x)
+
     def test_opacity_fallback(self) -> None:
         self.assertEqual(opacity_value("unknown"), opacity_value("medium"))
 
@@ -31,4 +47,3 @@ class SceneTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

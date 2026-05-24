@@ -7,9 +7,9 @@ from PySide6.QtCore import QCoreApplication
 from PySide6.QtGui import QAction, QIcon, QPainter, QPixmap, QColor
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
-from .config import AppConfig, LEVELS, SCENES, load_config, save_config
+from .config import DIRECTIONS, LEVELS, SCENES, load_config, normalize_config, save_config
 from .control_panel import ControlPanelWindow
-from .options import LEVEL_OPTIONS, MONITOR_OPTIONS, SCENE_OPTIONS
+from .options import DIRECTION_OPTIONS, LEVEL_OPTIONS, MONITOR_OPTIONS, SCENE_OPTIONS
 from .overlay import OverlayWindow
 
 
@@ -80,14 +80,23 @@ class OverlayApp:
         enabled_action.triggered.connect(lambda checked: self.set_config(enabled=checked))
         menu.addAction(enabled_action)
 
-        scenes_menu = menu.addMenu("Scene")
+        scenes_menu = menu.addMenu("Objects")
         scene_labels = {value: title for value, title, _subtitle in SCENE_OPTIONS}
         for scene in SCENES:
             action = QAction(scene_labels[scene], scenes_menu)
             action.setCheckable(True)
-            action.setChecked(self.config.scene == scene)
-            action.triggered.connect(lambda _checked=False, scene=scene: self.set_config(scene=scene))
+            action.setChecked(scene in self.config.scenes)
+            action.triggered.connect(lambda checked=False, scene=scene: self._set_scene_enabled(scene, checked))
             scenes_menu.addAction(action)
+
+        direction_menu = menu.addMenu("Direction")
+        direction_labels = {value: label for value, label in DIRECTION_OPTIONS}
+        for direction in DIRECTIONS:
+            action = QAction(direction_labels[direction], direction_menu)
+            action.setCheckable(True)
+            action.setChecked(self.config.direction == direction)
+            action.triggered.connect(lambda _checked=False, direction=direction: self.set_config(direction=direction))
+            direction_menu.addAction(action)
 
         intensity_menu = menu.addMenu("Intensity")
         level_labels = {value: label for value, label in LEVEL_OPTIONS}
@@ -125,8 +134,19 @@ class OverlayApp:
         if reason == QSystemTrayIcon.ActivationReason.Trigger:
             self.control_panel.show_and_raise()
 
+    def _set_scene_enabled(self, scene: str, enabled: bool) -> None:
+        scenes = list(self.config.scenes)
+        if enabled and scene not in scenes:
+            scenes.append(scene)
+        elif not enabled and scene in scenes:
+            if len(scenes) == 1:
+                self._rebuild_menu()
+                return
+            scenes.remove(scene)
+        self.set_config(scene=scenes[0], scenes=tuple(scenes))
+
     def set_config(self, **changes: object) -> None:
-        self.config = AppConfig(**{**self.config.to_dict(), **changes})
+        self.config = normalize_config({**self.config.to_dict(), **changes})
         save_config(self.config_path, self.config)
         if "monitor_mode" in changes:
             self._rebuild_overlays()

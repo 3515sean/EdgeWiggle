@@ -11,12 +11,15 @@ from typing import Any
 SCENES = ("cat_walk_top", "bubble_drift", "seal_roll_bottom")
 LEVELS = ("low", "medium", "high")
 MONITOR_MODES = ("all", "primary")
+DIRECTIONS = ("forward", "reverse")
 
 
 @dataclass(frozen=True)
 class AppConfig:
     enabled: bool = True
     scene: str = "cat_walk_top"
+    scenes: tuple[str, ...] = ("cat_walk_top",)
+    direction: str = "forward"
     intensity: str = "medium"
     opacity: str = "medium"
     monitor_mode: str = "all"
@@ -28,13 +31,27 @@ class AppConfig:
 def normalize_config(raw: dict[str, Any] | None) -> AppConfig:
     raw = raw or {}
     scene = raw.get("scene", AppConfig.scene)
+    if scene not in SCENES:
+        scene = AppConfig.scene
+
+    raw_scenes = raw.get("scenes")
+    if isinstance(raw_scenes, list | tuple):
+        scenes = tuple(item for item in raw_scenes if isinstance(item, str) and item in SCENES)
+    else:
+        scenes = ()
+    if not scenes:
+        scenes = (scene,)
+
+    direction = raw.get("direction", AppConfig.direction)
     intensity = raw.get("intensity", AppConfig.intensity)
     opacity = raw.get("opacity", AppConfig.opacity)
     monitor_mode = raw.get("monitor_mode", AppConfig.monitor_mode)
 
     return AppConfig(
         enabled=bool(raw.get("enabled", AppConfig.enabled)),
-        scene=scene if scene in SCENES else AppConfig.scene,
+        scene=scenes[0],
+        scenes=scenes,
+        direction=direction if direction in DIRECTIONS else AppConfig.direction,
         intensity=intensity if intensity in LEVELS else AppConfig.intensity,
         opacity=opacity if opacity in LEVELS else AppConfig.opacity,
         monitor_mode=monitor_mode if monitor_mode in MONITOR_MODES else AppConfig.monitor_mode,
@@ -75,4 +92,3 @@ def backup_corrupt_config(path: Path) -> Path | None:
         return backup
     except OSError:
         return None
-

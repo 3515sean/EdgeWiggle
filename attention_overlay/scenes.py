@@ -44,14 +44,31 @@ def scene_drawables(
     height: int,
     intensity: str,
     opacity: str,
+    direction: str = "forward",
 ) -> list[Drawable]:
     if width <= 0 or height <= 0:
         return []
     if scene == "bubble_drift":
-        return bubble_drift(elapsed_s, width, height, intensity, opacity)
+        return bubble_drift(elapsed_s, width, height, intensity, opacity, direction)
     if scene == "seal_roll_bottom":
-        return seal_roll_bottom(elapsed_s, width, height, intensity, opacity)
-    return cat_walk_top(elapsed_s, width, height, intensity, opacity)
+        return seal_roll_bottom(elapsed_s, width, height, intensity, opacity, direction)
+    return cat_walk_top(elapsed_s, width, height, intensity, opacity, direction)
+
+
+def multi_scene_drawables(
+    scenes: tuple[str, ...],
+    elapsed_s: float,
+    width: int,
+    height: int,
+    intensity: str,
+    opacity: str,
+    direction: str = "forward",
+) -> list[Drawable]:
+    drawables: list[Drawable] = []
+    for index, scene in enumerate(scenes):
+        scene_time = elapsed_s + index * 1.35
+        drawables.extend(scene_drawables(scene, scene_time, width, height, intensity, opacity, direction))
+    return drawables
 
 
 def cat_walk_top(
@@ -60,6 +77,7 @@ def cat_walk_top(
     height: int,
     intensity: str,
     opacity: str,
+    direction: str = "forward",
 ) -> list[Drawable]:
     profile = _profile(intensity)
     size = 44.0 * profile["scale"]
@@ -67,7 +85,10 @@ def cat_walk_top(
     travel = width + size * 2
     period = max(7.0, 12.0 / profile["speed"])
     progress = (elapsed_s % period) / period
-    x = width + size - progress * travel
+    if direction == "reverse":
+        x = -size + progress * travel
+    else:
+        x = width + size - progress * travel
     y = margin + math.sin(elapsed_s * 4.3 * profile["speed"]) * profile["amp"] * 0.35
     phase = (elapsed_s * 8.0 * profile["speed"]) % (math.tau)
     return [Drawable("cat", x, y, size, opacity_value(opacity), phase=phase)]
@@ -79,6 +100,7 @@ def bubble_drift(
     height: int,
     intensity: str,
     opacity: str,
+    direction: str = "forward",
 ) -> list[Drawable]:
     profile = _profile(intensity)
     count = int(profile["count"])
@@ -88,6 +110,8 @@ def bubble_drift(
         rng = random.Random(index)
         period = (9.0 + rng.random() * 5.5) / profile["speed"]
         progress = ((elapsed_s + rng.random() * period) % period) / period
+        if direction == "reverse":
+            progress = 1.0 - progress
         size = (18.0 + rng.random() * 30.0) * profile["scale"]
         wobble = math.sin(elapsed_s * (1.4 + rng.random()) + index) * profile["amp"]
         x = -size + progress * (width + size * 2) + wobble * 0.45
@@ -103,15 +127,19 @@ def seal_roll_bottom(
     height: int,
     intensity: str,
     opacity: str,
+    direction: str = "forward",
 ) -> list[Drawable]:
     profile = _profile(intensity)
     size = 56.0 * profile["scale"]
     travel = width + size * 2
     period = max(8.0, 14.0 / profile["speed"])
     progress = (elapsed_s % period) / period
+    if direction == "reverse":
+        progress = 1.0 - progress
     x = -size + progress * travel
     floor_y = height - size * 0.72
     hop = abs(math.sin(elapsed_s * 2.7 * profile["speed"])) * profile["amp"] * 0.38
     rotation = (progress * 720.0) % 360.0
+    if direction == "reverse":
+        rotation *= -1
     return [Drawable("seal", x, floor_y - hop, size, opacity_value(opacity), rotation=rotation)]
-

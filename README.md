@@ -12,6 +12,8 @@ not to diagnose, treat, or cure any eye condition.
   - `cat_walk_top`: a small cat walks along the top edge.
   - `bubble_drift`: bubbles drift from lower-left to upper-right.
   - `seal_roll_bottom`: a seal rolls along the bottom edge.
+- Multiple object types can be shown at the same time.
+- Direction control for forward or reversed motion paths.
 - System tray menu for pause/resume, scene selection, intensity, opacity, and
   quit.
 - Startup control panel with a live preview.
@@ -44,6 +46,8 @@ settings.
 {
   "enabled": true,
   "scene": "cat_walk_top",
+  "scenes": ["cat_walk_top"],
+  "direction": "forward",
   "intensity": "medium",
   "opacity": "medium",
   "monitor_mode": "all"

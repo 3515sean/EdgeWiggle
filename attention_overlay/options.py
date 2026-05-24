@@ -18,10 +18,14 @@ MONITOR_OPTIONS = (
     ("primary", "Primary only"),
 )
 
+DIRECTION_OPTIONS = (
+    ("forward", "Forward"),
+    ("reverse", "Reverse"),
+)
+
 
 def label_for(options: tuple[tuple[str, str], ...] | tuple[tuple[str, str, str], ...], value: str) -> str:
     for option in options:
         if option[0] == value:
             return option[1]
     return value
-

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from attention_overlay.options import LEVEL_OPTIONS, MONITOR_OPTIONS, SCENE_OPTIONS, label_for
+from attention_overlay.options import DIRECTION_OPTIONS, LEVEL_OPTIONS, MONITOR_OPTIONS, SCENE_OPTIONS, label_for
 
 
 class OptionsTests(unittest.TestCase):
@@ -16,10 +16,12 @@ class OptionsTests(unittest.TestCase):
     def test_label_for_monitor_options(self) -> None:
         self.assertEqual(label_for(MONITOR_OPTIONS, "primary"), "Primary only")
 
+    def test_label_for_direction_options(self) -> None:
+        self.assertEqual(label_for(DIRECTION_OPTIONS, "reverse"), "Reverse")
+
     def test_label_for_unknown_value_falls_back_to_value(self) -> None:
         self.assertEqual(label_for(LEVEL_OPTIONS, "custom"), "custom")
 
 
 if __name__ == "__main__":
     unittest.main()
-

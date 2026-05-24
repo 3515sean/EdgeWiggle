@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QWidget
 
 from .config import AppConfig
 from .renderer import paint_drawable
-from .scenes import scene_drawables
+from .scenes import multi_scene_drawables
 from .win_flags import apply_click_through
 
 
@@ -57,13 +57,14 @@ class OverlayWindow(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
         elapsed_s = self._elapsed.elapsed() / 1000.0
-        drawables = scene_drawables(
-            self._config.scene,
+        drawables = multi_scene_drawables(
+            self._config.scenes,
             elapsed_s,
             self.width(),
             self.height(),
             self._config.intensity,
             self._config.opacity,
+            self._config.direction,
         )
         for drawable in drawables:
             paint_drawable(painter, drawable)

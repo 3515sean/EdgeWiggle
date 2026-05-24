@@ -17,9 +17,9 @@ from PySide6.QtWidgets import (
 )
 
 from .config import AppConfig
-from .options import LEVEL_OPTIONS, MONITOR_OPTIONS, SCENE_OPTIONS, label_for
+from .options import DIRECTION_OPTIONS, LEVEL_OPTIONS, MONITOR_OPTIONS, SCENE_OPTIONS, label_for
 from .renderer import paint_drawable
-from .scenes import scene_drawables
+from .scenes import multi_scene_drawables
 
 
 ChangeCallback = Callable[..., None]
@@ -57,13 +57,14 @@ class PreviewWidget(QWidget):
         painter.drawRect(rect.adjusted(edge, edge, -edge, -edge))
 
         elapsed_s = self._elapsed.elapsed() / 1000.0
-        drawables = scene_drawables(
-            self._config.scene,
+        drawables = multi_scene_drawables(
+            self._config.scenes,
             elapsed_s,
             max(1, self.width()),
             max(1, self.height()),
             self._config.intensity,
             self._config.opacity,
+            self._config.direction,
         )
         for drawable in drawables:
             paint_drawable(painter, drawable)
@@ -94,8 +95,8 @@ class ControlPanelWindow(QWidget):
         self._allow_close = False
 
         self.setWindowTitle("Attention Edge Overlay")
-        self.resize(820, 500)
-        self.setMinimumSize(720, 440)
+        self.resize(880, 580)
+        self.setMinimumSize(760, 520)
 
         root = QHBoxLayout(self)
         root.setContentsMargins(18, 18, 18, 18)
@@ -127,12 +128,16 @@ class ControlPanelWindow(QWidget):
 
         controls_layout.addWidget(self._section_label("Scene"))
         self.scene_group = QButtonGroup(self)
-        self.scene_group.setExclusive(True)
+        self.scene_group.setExclusive(False)
         for value, title_text, subtitle in SCENE_OPTIONS:
             card = SceneCard(value, title_text, subtitle)
-            card.clicked.connect(lambda _checked=False, value=value: self._emit_change(scene=value))
+            card.clicked.connect(lambda _checked=False, value=value: self._toggle_scene(value))
             self.scene_group.addButton(card)
             controls_layout.addWidget(card)
+
+        controls_layout.addWidget(self._section_label("Direction"))
+        self.direction_group = self._segmented_buttons(DIRECTION_OPTIONS, "direction")
+        controls_layout.addLayout(self.direction_group.layout)
 
         controls_layout.addWidget(self._section_label("Intensity"))
         self.intensity_group = self._segmented_buttons(LEVEL_OPTIONS, "intensity")
@@ -183,13 +188,16 @@ class ControlPanelWindow(QWidget):
             self.toggle_button.style().unpolish(self.toggle_button)
             self.toggle_button.style().polish(self.toggle_button)
             self.status_label.setText("Overlay is running." if config.enabled else "Overlay is paused.")
+            scene_names = ", ".join(label_for(SCENE_OPTIONS, scene) for scene in config.scenes)
             self.preview_caption.setText(
-                f"{label_for(SCENE_OPTIONS, config.scene)} | "
+                f"{scene_names} | "
+                f"{label_for(DIRECTION_OPTIONS, config.direction)} | "
                 f"{label_for(LEVEL_OPTIONS, config.intensity)} intensity | "
                 f"{label_for(LEVEL_OPTIONS, config.opacity)} opacity | "
                 f"{label_for(MONITOR_OPTIONS, config.monitor_mode)}"
             )
-            self._check_group_value(self.scene_group, config.scene)
+            self._check_scene_values(config.scenes)
+            self._check_group_value(self.direction_group.group, config.direction)
             self._check_group_value(self.intensity_group.group, config.intensity)
             self._check_group_value(self.opacity_group.group, config.opacity)
             self._check_group_value(self.monitor_group.group, config.monitor_mode)
@@ -211,6 +219,17 @@ class ControlPanelWindow(QWidget):
             return
         self._on_change(**changes)
 
+    def _toggle_scene(self, value: str) -> None:
+        scenes = list(self._config.scenes)
+        if value in scenes:
+            if len(scenes) == 1:
+                self._check_scene_values(tuple(scenes))
+                return
+            scenes.remove(value)
+        else:
+            scenes.append(value)
+        self._emit_change(scene=scenes[0], scenes=tuple(scenes))
+
     def _section_label(self, text: str) -> QLabel:
         label = QLabel(text)
         label.setObjectName("sectionLabel")
@@ -224,6 +243,7 @@ class ControlPanelWindow(QWidget):
         layout.setHorizontalSpacing(6)
         for index, (value, label) in enumerate(options):
             button = QPushButton(label)
+            button.value = value  # type: ignore[attr-defined]
             button.setCheckable(True)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setMinimumHeight(34)
@@ -232,15 +252,13 @@ class ControlPanelWindow(QWidget):
             layout.addWidget(button, 0, index)
         return _SegmentedGroup(group, layout)
 
+    def _check_scene_values(self, scenes: tuple[str, ...]) -> None:
+        for button in self.scene_group.buttons():
+            button.setChecked(getattr(button, "value", None) in scenes)
+
     def _check_group_value(self, group: QButtonGroup, value: str) -> None:
         for button in group.buttons():
             button_value = getattr(button, "value", None)
-            if button_value is None:
-                button_value = button.text().lower().replace(" ", "_")
-                if button.text() == "Primary only":
-                    button_value = "primary"
-                elif button.text() == "All monitors":
-                    button_value = "all"
             button.setChecked(button_value == value)
 
 
